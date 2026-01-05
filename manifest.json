@@ -1,0 +1,23 @@
+{
+  "name": "Lecithin Production Predictor",
+  "short_name": "Lecithin Calc",
+  "description": "سیستم پیش‌بینی تولید لسیتین - نسخه مهندسی",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1087/1087080.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/192/1087/1087080.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

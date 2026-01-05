@@ -1,0 +1,5 @@
+{
+  "name": "Lecithin Production Predictor",
+  "description": "A specialized tool for predicting lecithin production based on engineering calculations from Excel data sources, supporting Semnan and Kermanshah sites.",
+  "requestFramePermissions": []
+}

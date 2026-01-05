@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>پیش‌بینی تولید لسیتین - نسخه مهندسی نهایی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Vazirmatn', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        /* Mobile Optimized Table to Card Layout */
+        @media (max-width: 640px) {
+            .log-table-container table, 
+            .log-table-container thead, 
+            .log-table-container tbody, 
+            .log-table-container th, 
+            .log-table-container td, 
+            .log-table-container tr { 
+                display: block; 
+                width: 100%;
+            }
+            .log-table-container thead { display: none; }
+            .log-table-container tr { 
+                margin-bottom: 1rem; 
+                border: 1px solid #e2e8f0; 
+                border-radius: 1.25rem; 
+                padding: 1.25rem; 
+                background: #ffffff;
+                box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            }
+            .log-table-container td { 
+                display: flex; 
+                justify-content: space-between; 
+                align-items: center;
+                padding: 0.5rem 0; 
+                border-bottom: 1px solid #f1f5f9;
+                text-align: left;
+            }
+            .log-table-container td:last-child {
+                border-bottom: none;
+                margin-top: 0.5rem;
+                justify-content: center;
+            }
+            .log-table-container td::before { 
+                content: attr(data-label); 
+                font-weight: 700; 
+                color: #64748b;
+                font-size: 0.75rem;
+                text-align: right;
+                flex: 1;
+            }
+            .log-table-container td .val-span {
+                flex: 1;
+                text-align: left;
+            }
+        }
+
+        .touch-target {
+            min-height: 48px;
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 pb-12 antialiased">
+
+    <div class="max-w-5xl mx-auto px-4 pt-6 md:pt-10">
+        <header class="text-center mb-6 md:mb-10">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-blue-900 mb-2 leading-tight">محاسبه‌گر تولید لسیتین</h1>
+            <p class="text-orange-600 font-bold text-lg md:text-xl mt-3 md:mt-4">کشت و صنعت مدلل ماهیدشت</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 mb-8">
+            <!-- Control Panel -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- File Upload -->
+                <div class="bg-white rounded-3xl shadow-sm p-5 md:p-6 border border-slate-200">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-[10px]">۱</span>
+                        بارگذاری فایل دیتابیس (Excel)
+                    </h2>
+                    <label id="dropZone" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer bg-slate-50 hover:bg-blue-50 transition-all">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                            <svg id="uploadIcon" class="w-10 h-10 mb-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                            <p id="fileStatusText" class="text-sm text-slate-600 font-bold">انتخاب فایل اکسل MonoGrid</p>
+                        </div>
+                        <input type="file" id="excelInput" accept=".xlsx, .xls" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Input Parameters -->
+                <div class="bg-white rounded-3xl shadow-sm p-5 md:p-6 border border-slate-200 space-y-6">
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-[10px]">۲</span>
+                        تنظیمات پارامترهای عملیاتی
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-slate-500 uppercase pr-1">سایت عملیاتی</label>
+                            <select id="site" class="touch-target w-full bg-slate-50 border border-slate-200 rounded-xl px-4 outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm font-medium">
+                                <option value="semnan">سمنان (Semnan)</option>
+                                <option value="kermanshah">کرمانشاه (Kermanshah)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-slate-500 uppercase pr-1">FFA (اسیدیته)</label>
+                            <input type="number" id="ffa" step="0.01" value="1.0" class="touch-target w-full bg-slate-50 border border-slate-200 rounded-xl px-4 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-slate-500 uppercase pr-1">تناژ روغن (Ton)</label>
+                            <input type="number" id="tonnage" value="100" class="touch-target w-full bg-slate-50 border border-slate-200 rounded-xl px-4 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-slate-500 uppercase pr-1">ساعات کارکرد (h)</label>
+                            <input type="number" id="hours" value="24" class="touch-target w-full bg-slate-50 border border-slate-200 rounded-xl px-4 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Kermanshah Specific -->
+                    <div id="kermanshahUI" class="hidden p-5 bg-blue-50 rounded-2xl border border-blue-100 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-blue-700 uppercase pr-1">وضعیت اکسپندر</label>
+                            <select id="expander" class="touch-target w-full bg-white border border-blue-200 rounded-xl px-4 text-sm outline-none">
+                                <option value="with">دارد (Exists)</option>
+                                <option value="no">ندارد (DoesNotExist)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] font-bold text-blue-700 uppercase pr-1">حالت خط تولید</label>
+                            <select id="lineMode" class="touch-target w-full bg-white border border-blue-200 rounded-xl px-4 text-sm outline-none">
+                                <option value="normal">عادی (Normal)</option>
+                                <option value="canola">کلزا-سویا (Canola–Soya)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="calculateBtn" class="touch-target w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-[0.98] text-base">
+                        محاسبه (Calculate)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Panel -->
+            <div class="lg:col-span-5 space-y-5">
+                <!-- Barrels Result -->
+                <div class="bg-gradient-to-br from-blue-900 to-slate-900 rounded-[2.5rem] shadow-2xl p-7 md:p-8 text-white text-center">
+                    <p class="text-blue-200 text-xs font-bold mb-3 uppercase tracking-widest">تولید نهایی برآورد شده</p>
+                    <div id="resultDisplay" class="text-6xl md:text-7xl font-black mb-2 tracking-tighter">۰.۰۰</div>
+                    <div class="text-blue-300 font-bold text-sm">بشکه (Barrels)</div>
+                </div>
+
+                <!-- Secondary Metrics Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+                    <div class="bg-white rounded-3xl shadow-sm p-5 border border-slate-200 text-center flex flex-col justify-center">
+                        <p class="text-slate-500 text-[11px] font-bold mb-2 uppercase tracking-wide">لسیتین تولیدی (کیلوگرم)</p>
+                        <div id="totalKgDisplay" class="text-3xl font-black text-slate-800 mb-1">۰.۰۰</div>
+                        <div class="text-slate-400 font-bold text-[10px]">کیلوگرم (Kg)</div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl shadow-sm p-5 border border-slate-200 text-center relative flex flex-col justify-center overflow-hidden">
+                        <p class="text-slate-500 text-[11px] font-bold mb-2 uppercase tracking-wide leading-relaxed">لسیتین بر اساس روغن (Kg/Ton)</p>
+                        <div id="kgPerTonDisplay" class="text-3xl font-black text-slate-800 mb-1">۰.۰۰</div>
+                        <div class="text-slate-400 font-bold text-[10px]">کیلوگرم بر تن (Kg/Ton)</div>
+                        <div id="tonError" class="hidden absolute inset-0 bg-white/95 flex items-center justify-center rounded-3xl text-rose-600 font-bold text-sm p-4 text-center">
+                            تناژ روغن نامعتبر است
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save Action -->
+                <div class="bg-orange-50 rounded-3xl shadow-sm p-5 border border-orange-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row items-stretch gap-3">
+                        <div class="flex-1 space-y-1.5">
+                            <label class="text-[10px] font-bold text-orange-700 uppercase pr-1">انتخاب روز (۱ تا ۳۰)</label>
+                            <select id="daySelector" class="touch-target w-full bg-white border border-orange-200 rounded-xl px-4 text-sm outline-none font-medium">
+                                <!-- Days populated by JS -->
+                            </select>
+                        </div>
+                        <button id="saveBtn" class="touch-target flex-[1.5] bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-2xl shadow-md transition-all text-sm active:scale-[0.98]">
+                            ذخیره برای امروز
+                        </button>
+                    </div>
+                    <p id="overwriteWarning" class="hidden text-[10px] text-orange-600 text-center font-bold bg-white/50 py-1.5 rounded-lg">توجه: ذخیره جدید جایگزین مقدار قبلی این روز خواهد شد.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 30-Day Daily Log Section -->
+        <div class="bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-xl border border-slate-200 p-5 md:p-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-8 border-b border-slate-100 pb-6">
+                <h2 class="text-2xl font-black text-slate-800 flex items-center gap-4">
+                    <span class="bg-orange-600 text-white w-12 h-12 flex items-center justify-center rounded-2xl text-xl rotate-3 shadow-lg shadow-orange-200">۳۰</span>
+                    ثبت روزانه عملیات (۳۰ روزه)
+                </h2>
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <button id="exportCsvBtn" class="touch-target flex-1 md:flex-none px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        خروجی (CSV)
+                    </button>
+                    <button id="clearAllBtn" class="touch-target flex-1 md:flex-none px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl text-xs transition-all">
+                        پاک کردن همه
+                    </button>
+                </div>
+            </div>
+
+            <div class="log-table-container">
+                <table class="w-full text-right">
+                    <thead class="hidden md:table-header-group">
+                        <tr class="text-slate-400 text-[11px] font-bold uppercase tracking-wider border-b border-slate-50">
+                            <th class="pb-3 pr-4">روز عملیات</th>
+                            <th class="pb-3 px-2">FFA</th>
+                            <th class="pb-3 px-2">تناژ روغن</th>
+                            <th class="pb-3 px-2">ساعات تولید</th>
+                            <th class="pb-3 px-2">تولید (بشکه)</th>
+                            <th class="pb-3 pl-4 text-center">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logTableBody">
+                        <!-- Rows populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sheetsData = {};
+        let logs = JSON.parse(localStorage.getItem('lecithin_logs')) || Array(30).fill(null);
+        let currentCalculatedBarrels = 0;
+
+        const els = {
+            excelInput: document.getElementById('excelInput'),
+            site: document.getElementById('site'),
+            ffa: document.getElementById('ffa'),
+            tonnage: document.getElementById('tonnage'),
+            hours: document.getElementById('hours'),
+            expander: document.getElementById('expander'),
+            lineMode: document.getElementById('lineMode'),
+            kermanshahUI: document.getElementById('kermanshahUI'),
+            resultDisplay: document.getElementById('resultDisplay'),
+            totalKgDisplay: document.getElementById('totalKgDisplay'),
+            kgPerTonDisplay: document.getElementById('kgPerTonDisplay'),
+            tonError: document.getElementById('tonError'),
+            fileStatusText: document.getElementById('fileStatusText'),
+            daySelector: document.getElementById('daySelector'),
+            saveBtn: document.getElementById('saveBtn'),
+            logTableBody: document.getElementById('logTableBody'),
+            clearAllBtn: document.getElementById('clearAllBtn'),
+            exportCsvBtn: document.getElementById('exportCsvBtn'),
+            calculateBtn: document.getElementById('calculateBtn'),
+            overwriteWarning: document.getElementById('overwriteWarning')
+        };
+
+        // Initialize Day Selector
+        for(let i=1; i<=30; i++) {
+            const opt = document.createElement('option');
+            opt.value = i - 1;
+            opt.textContent = `روز ${i}`;
+            els.daySelector.appendChild(opt);
+        }
+
+        // UI Listeners
+        els.site.addEventListener('change', () => {
+            els.kermanshahUI.classList.toggle('hidden', els.site.value !== 'kermanshah');
+            calculate();
+        });
+        
+        [els.ffa, els.tonnage, els.hours, els.expander, els.lineMode].forEach(el => {
+            el.addEventListener('input', calculate);
+        });
+
+        els.calculateBtn.addEventListener('click', calculate);
+
+        els.excelInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                sheetsData = {};
+                workbook.SheetNames.forEach(name => {
+                    sheetsData[name] = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 });
+                });
+                els.fileStatusText.innerText = "دیتابیس فعال: " + file.name;
+                els.fileStatusText.classList.add('text-emerald-600');
+                calculate();
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Logging Logic
+        els.daySelector.addEventListener('change', () => {
+            const dayIdx = parseInt(els.daySelector.value);
+            els.overwriteWarning.classList.toggle('hidden', logs[dayIdx] === null);
+        });
+
+        els.saveBtn.addEventListener('click', () => {
+            if (!sheetsData["MonoGrid"]) {
+                alert("لطفا ابتدا فایل اکسل دیتابیس را بارگذاری کنید.");
+                return;
+            }
+            if (currentCalculatedBarrels <= 0) {
+                alert("لطفا ابتدا یک محاسبه معتبر بر اساس ورودی‌ها انجام دهید.");
+                return;
+            }
+
+            const dayIdx = parseInt(els.daySelector.value);
+            const entry = {
+                ffa: parseFloat(els.ffa.value),
+                ton: parseFloat(els.tonnage.value),
+                hours: parseFloat(els.hours.value),
+                barrels: currentCalculatedBarrels
+            };
+
+            logs[dayIdx] = entry;
+            saveLogsToStorage();
+            renderLogs();
+            els.overwriteWarning.classList.remove('hidden');
+        });
+
+        els.clearAllBtn.addEventListener('click', () => {
+            if (confirm("آیا از پاک کردن تمامی ۳۰ روز اطمینان دارید؟ این عمل غیرقابل بازگشت است.")) {
+                logs = Array(30).fill(null);
+                saveLogsToStorage();
+                renderLogs();
+                els.overwriteWarning.classList.add('hidden');
+            }
+        });
+
+        els.exportCsvBtn.addEventListener('click', () => {
+            let csvContent = "\ufeff" + "Day,FFA,Oil Tonnage,Hours,Lecithin (Barrels)\n";
+            logs.forEach((log, i) => {
+                if (log) {
+                    csvContent += `${i+1},${log.ffa},${log.ton},${log.hours},${log.barrels.toFixed(2)}\n`;
+                } else {
+                    csvContent += `${i+1},Not Logged,,,,\n`;
+                }
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "daily_lecithin_report.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        function saveLogsToStorage() {
+            localStorage.setItem('lecithin_logs', JSON.stringify(logs));
+        }
+
+        function deleteDay(idx) {
+            logs[idx] = null;
+            saveLogsToStorage();
+            renderLogs();
+            if(parseInt(els.daySelector.value) === idx) {
+                els.overwriteWarning.classList.add('hidden');
+            }
+        }
+
+        function renderLogs() {
+            els.logTableBody.innerHTML = "";
+            logs.forEach((log, i) => {
+                const tr = document.createElement('tr');
+                tr.className = "group hover:bg-slate-50 transition-colors";
+                
+                if (log) {
+                    tr.innerHTML = `
+                        <td data-label="روز عملیات" class="py-4 pr-4 md:pr-4 font-bold text-slate-800 text-sm md:text-sm"><span class="val-span">روز ${i + 1}</span></td>
+                        <td data-label="FFA" class="py-2 md:py-4 px-2 text-slate-600 text-xs md:text-xs"><span class="val-span">${log.ffa.toFixed(2)}</span></td>
+                        <td data-label="تناژ روغن" class="py-2 md:py-4 px-2 text-slate-600 text-xs md:text-xs"><span class="val-span">${log.ton}</span></td>
+                        <td data-label="ساعات تولید" class="py-2 md:py-4 px-2 text-slate-600 text-xs md:text-xs"><span class="val-span">${log.hours}</span></td>
+                        <td data-label="تولید (بشکه)" class="py-2 md:py-4 px-2 font-black text-blue-800 text-sm md:text-sm"><span class="val-span">${log.barrels.toFixed(2)}</span></td>
+                        <td class="py-4 pl-4 text-center">
+                            <button onclick="deleteDay(${i})" class="touch-target w-full md:w-auto text-rose-500 hover:text-rose-700 font-bold text-xs bg-rose-50 px-4 py-2 rounded-xl transition-all">حذف</button>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td class="py-4 pr-4 font-bold text-slate-300 text-sm">روز ${i + 1}</td>
+                        <td colspan="4" class="py-4 px-2 text-slate-300 text-[10px] font-bold italic tracking-wider text-center md:text-right">ثبت نشده</td>
+                        <td class="py-4 pl-4 text-center"></td>
+                    `;
+                }
+                els.logTableBody.appendChild(tr);
+            });
+        }
+
+        // Interpolation Engine
+        function lerp(x, x0, x1, y0, y1) {
+            if (x0 === x1) return y0;
+            return y0 + (x - x0) * (y1 - y0) / (x1 - x0);
+        }
+
+        function trilinearInterpolate(ffa, ton, targetHours) {
+            const grid = sheetsData["MonoGrid"];
+            if (!grid) return 0;
+            const ffaCount = parseInt(grid[0][1]);
+            const tonCount = parseInt(grid[1][1]);
+            const hourCount = parseInt(grid[2][1]);
+            const ffaAxis = grid[0].slice(4, 4 + ffaCount).map(v => parseFloat(v));
+            const tonAxis = grid[1].slice(4, 4 + tonCount).map(v => parseFloat(v));
+            const hourAxis = grid[2].slice(4, 4 + hourCount).map(v => parseFloat(v));
+
+            function findIndices(axis, val) {
+                if (val <= axis[0]) return [0, 0];
+                if (val >= axis[axis.length - 1]) return [axis.length - 1, axis.length - 1];
+                for (let i = 0; i < axis.length - 1; i++) {
+                    if (val >= axis[i] && val <= axis[i + 1]) return [i, i + 1];
+                }
+                return [axis.length - 1, axis.length - 1];
+            }
+
+            const [i0, i1] = findIndices(ffaAxis, ffa);
+            const [j0, j1] = findIndices(tonAxis, ton);
+            const [k0, k1] = findIndices(hourAxis, targetHours);
+
+            function getVal(i, j, k) {
+                const rowIndex = 5 + i * (tonAxis.length + 2) + j;
+                const colIndex = 1 + k;
+                return parseFloat(grid[rowIndex]?.[colIndex] || 0);
+            }
+
+            const v000 = getVal(i0, j0, k0), v100 = getVal(i1, j0, k0), v010 = getVal(i0, j1, k0), v110 = getVal(i1, j1, k0);
+            const v001 = getVal(i0, j0, k1), v101 = getVal(i1, j0, k1), v011 = getVal(i0, j1, k1), v111 = getVal(i1, j1, k1);
+            const v00 = lerp(ffa, ffaAxis[i0], ffaAxis[i1], v000, v100);
+            const v10 = lerp(ffa, ffaAxis[i0], ffaAxis[i1], v010, v110);
+            const v01 = lerp(ffa, ffaAxis[i0], ffaAxis[i1], v001, v101);
+            const v11 = lerp(ffa, ffaAxis[i0], ffaAxis[i1], v011, v111);
+            const v0 = lerp(ton, tonAxis[j0], tonAxis[j1], v00, v10);
+            const v1 = lerp(ton, tonAxis[j0], tonAxis[j1], v01, v11);
+            return lerp(targetHours, hourAxis[k0], hourAxis[k1], v0, v1);
+        }
+
+        function runCalculation(ffa, ton, hours, site, expander, lineMode) {
+            if (!sheetsData["MonoGrid"]) return 0;
+            if (site === 'semnan') {
+                const base24h = trilinearInterpolate(ffa, ton, 24);
+                return base24h * (hours / 24);
+            } else {
+                const isNoExpander = expander === 'no';
+                const base24h = trilinearInterpolate(ffa, ton, 24);
+                if (isNoExpander) {
+                    let b6_24h = base24h * 0.68;
+                    if (lineMode === 'canola') {
+                        const sheet = sheetsData["Kermanshah no expander"];
+                        if (sheet) {
+                            const factor = parseFloat(sheet[9][1]);
+                            if (!isNaN(factor)) b6_24h *= factor;
+                        }
+                    }
+                    return b6_24h * (hours / 24);
+                } else {
+                    let result24h = base24h;
+                    if (lineMode === 'canola') {
+                        const sheet = sheetsData["Kermanshah with expander "];
+                        if (sheet) {
+                            const factor = parseFloat(sheet[7][1]);
+                            if (!isNaN(factor)) result24h *= factor;
+                        }
+                    }
+                    return result24h * (hours / 24);
+                }
+            }
+        }
+
+        function calculate() {
+            const ffa = parseFloat(els.ffa.value) || 0;
+            const ton = parseFloat(els.tonnage.value) || 0;
+            const hours = parseFloat(els.hours.value) || 0;
+            const site = els.site.value;
+            const expander = els.expander.value;
+            const lineMode = els.lineMode.value;
+
+            const finalBarrels = runCalculation(ffa, ton, hours, site, expander, lineMode);
+            currentCalculatedBarrels = finalBarrels;
+            els.resultDisplay.innerText = finalBarrels.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            const totalKg = finalBarrels * 200;
+            els.totalKgDisplay.innerText = totalKg.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            if (ton > 0) {
+                const kgPerTon = totalKg / ton;
+                els.kgPerTonDisplay.innerText = kgPerTon.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                els.tonError.classList.add('hidden');
+            } else {
+                els.kgPerTonDisplay.innerText = "---";
+                if (sheetsData["MonoGrid"]) els.tonError.classList.remove('hidden');
+            }
+        }
+
+        renderLogs();
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
